@@ -29,7 +29,7 @@ brew update
 ```sh
 export HOMEBREW_NO_INSTALL_FROM_API=1
 export HOMEBREW_CORE_GIT_REMOTE="https://github.com/{{core_repository}}"
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/df3c2556141c012eaba0453ede7a1bd4f05b824c/install.sh)"
 ```
 
 Follow the installer's next steps to configure your shell, then run:
