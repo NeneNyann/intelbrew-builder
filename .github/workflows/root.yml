@@ -100,12 +100,22 @@ jobs:
             --candidate "$RUNNER_TEMP/candidate" \
             --output "$RUNNER_TEMP/releases"
       - name: Create release attestations
+        id: attest
+        continue-on-error: true
         uses: actions/attest@v4.2.2
         with:
-          subject-path: |
+          subject-path: &release_subjects |
             ${{ runner.temp }}/releases/**/*.tar.gz
             ${{ runner.temp }}/releases/**/*.json
             ${{ runner.temp }}/releases/**/SHA256SUMS
+      - name: Wait before retrying release attestations
+        if: steps.attest.outcome == 'failure'
+        run: sleep 30
+      - name: Retry release attestations
+        if: steps.attest.outcome == 'failure'
+        uses: actions/attest@v4.2.2
+        with:
+          subject-path: *release_subjects
       - name: Publish releases and merge Core metadata PR
         env:
           GH_TOKEN: ${{ secrets.CORE_TOKEN }}
