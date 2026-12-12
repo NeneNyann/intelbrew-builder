@@ -81,6 +81,45 @@ pin_homebrew() {
   git -C "$brew_checkout" checkout --detach "$brew_pin"
 }
 
+isolate_preinstalled_python_links() {
+  /usr/bin/python3 - "$backup" << 'PY'
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+destination = Path(sys.argv[1]) / "python-links"
+framework = Path("/Library/Frameworks/Python.framework")
+toolcache = os.environ.get("RUNNER_TOOL_CACHE")
+
+
+def is_python_target(target):
+    if framework in target.parents:
+        return True
+    if toolcache and Path(toolcache, "Python") in target.parents:
+        return True
+    return bool(
+        re.fullmatch(r"/usr/local/(?:Cellar|opt)/python(?:3|@3[\w.-]*)?(?:/.*)?", str(target))
+    )
+
+
+links = []
+for entry in Path("/usr/local/bin").iterdir():
+    if not entry.is_symlink():
+        continue
+    target = Path(os.path.abspath(entry.parent / os.readlink(entry)))
+    if is_python_target(target) or is_python_target(Path(os.path.realpath(entry))):
+        links.append(entry)
+
+if links:
+    destination.mkdir()
+    for entry in sorted(links):
+        shutil.move(entry, destination / entry.name)
+        print(f"Moved preinstalled Python link {entry}", flush=True)
+PY
+}
+
 isolate_preinstalled_kegs() {
   local directory
 
@@ -90,6 +129,8 @@ isolate_preinstalled_kegs() {
       Keg.new(receipt.dirname).unlink
     end
   '
+
+  isolate_preinstalled_python_links
 
   for directory in \
     /usr/local/Cellar \
